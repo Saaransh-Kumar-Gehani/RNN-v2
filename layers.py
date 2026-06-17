@@ -4,9 +4,12 @@ from neuron import Neuron
 
 
 class Layers:
+    hidden_states: list[list[list[float]]] = []
+
     def __init__(self, layers: list[int], data: dict, activations: list[str], *_, **__):
         self.layers: list[list[Neuron]] = []
         weights: list[list[list[float]]] = data["weights"]
+        hidden_weights: list[list[list[float]]] = data["hidden_weights"]
         biases: list[list[float]] = data["biases"]
 
         for layer_i, layer in enumerate(layers):
@@ -16,6 +19,7 @@ class Layers:
                 listoflayer.append(Neuron(
                     name=f"n_{layer_i+1}_{neuron_i+1}",
                     weight=weights[layer_i][neuron_i],
+                    hidden_weight=hidden_weights[layer_i][neuron_i],
                     bias=biases[layer_i][neuron_i],
                     activation=activations[layer_i]
                 ))

@@ -9,10 +9,13 @@ class Neuron:
     output: float = 0.0
     delta: float = 0.0
     softmax: float = 0.0
+    slopes: list[float] = []
+    deltas: list[float] = []
 
-    def __init__ (self, name: str, weight: list[float], bias: float, activation: str = 'linear'):
+    def __init__ (self, name: str, weight: list[float], hidden_weight: list[float], bias: float, activation: str = 'linear'):
         self.name: str = name
         self.weight: list[float] = weight
+        self.hidden_weight: list[float] = hidden_weight
         self.bias: float = bias
 
         if activation.lower() in ['linear', 'sigmoid', 'tanh', 'relu', 'lrelu']:
@@ -21,9 +24,10 @@ class Neuron:
             raise ValueError("<=> Activation Function [{activation}] is not supported.".format(activation))
         
         
-    def predict(self, input: list[float]) -> float:
+    def predict(self, input: list[float], hidden_state: list[float]) -> float:
         self.input: list[float] = input
-        self.score: float = sum(w*i for w, i in zip(self.weight, self.input)) + self.bias
+        self.hidden_state: list[float] = hidden_state
+        self.score: float = sum(w*i for w, i in zip(self.weight, self.input)) + sum(wh*h for wh, h in zip(self.hidden_weight, self.hidden_state)) + self.bias
 
         o, s = self.activate(self.score)
 

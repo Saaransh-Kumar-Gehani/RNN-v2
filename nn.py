@@ -8,7 +8,7 @@ from utils import init, generate_dataset
 
 
 class NN:
-    samples: list[list[float]] = []
+    samples: list[list[list[float]]] = []
     actuals: list[list[float]] = []
     losses: list[float] = []
 
@@ -49,21 +49,27 @@ class NN:
     def save(self):
         data: dict = {}
         weights: list[list[list[float]]] = []
+        hidden_weights: list[list[list[float]]] = []
         biases: list[list[float]] = []
         neurons: list[Neuron] = []
         
         for layer in self.Layers:
             weight_l: list[list[float]] = []
+            hidden_weight_l: list[list[float]] = []
             bias_l: list[float] = []
             for neuron in layer:
                 weight_l.append(neuron.weight)
+                hidden_weight_l.append(neuron.hidden_weight)
                 bias_l.append(neuron.bias)
                 neurons.append(neuron.__dict__)
+            
             weights.append(weight_l)
+            hidden_weights.append(hidden_weight_l)
             biases.append(bias_l)
 
         data['config'] = self.config
         data['weights'] = weights
+        data['hidden_weights'] = hidden_weights
         data['biases'] = biases
 
         with open(self.save_path+"/model.json", 'w') as file:

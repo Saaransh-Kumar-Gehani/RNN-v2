@@ -1,12 +1,12 @@
 {
-    "layers": [1, 10, 5],
-    "activations": ["linear", "tanh", "linear"],
-    "softmax": true,
-    "sample_size": 100,
-    "epoch_size": 1000,
-    "parameter_size": 1,
+    "layers": [10, 10, 1],
+    "activations": ["tanh", "tanh", "linear"],
+    "softmax": false,
+    "sample_size": 2,
+    "epoch_size": 1,
+    "parameter_size": 5,
     "seed": 2,
-    "loss": "CCE",
+    "loss": "MSE",
     "decay": 0.0,
     "lr": 0.01
 }

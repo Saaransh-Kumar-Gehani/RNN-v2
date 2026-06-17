@@ -25,28 +25,38 @@ class Trainer:
             print("<=> [WARNING] CCE is used without softmax.")
         if self.softmax and self.Layers[-1][0].activation != 'linear':
             print("<=> [WARNING] Softmax is used without linear.")
-        
+
     
-    def train(self, samples: list[list[float]], actuals: list[list[float]]) -> float:
+    def train(self, samples: list[list[list[float]]], actuals: list[list[float]]) -> float:
         losses: list[float] = []
         for sample, actual in zip(samples, actuals):
             self.forward(sample=sample)
+            
+            continue
 
-            loss: float = self.compute_loss(sample=sample, actual=actual)
-            losses.append(loss)
+        return 0
 
-            self.backward(actual=actual)
+        #     loss: float = self.compute_loss(sample=sample, actual=actual)
+        #     losses.append(loss)
 
-        return sum(losses)/len(losses)
+        #     self.backward(actual=actual)
+
+        # return sum(losses)/len(losses)
 
         
-    def forward(self, sample: list[float]) -> list[float]:
-        out: list[float] = sample
-        for layer in self.Layers:
-            t: list[float] = []
-            for neuron in layer:
-                t.append(neuron.predict(input=out))
-            out: list[float] = t
+    def forward(self, sample: list[list[float]]) -> list[float]:
+        self.reset_hidden_states(sequence_length=len(sample)+1)
+
+        for seq_i, sequence in enumerate(sample):
+            out: list[float] = sequence
+            for layer_i, layer in enumerate(self.Layers):
+                t: list[float] = []
+                for neuron in layer:
+                    t.append(neuron.predict(input=out, hidden_state=self.Layers.hidden_states[layer_i][seq_i]))
+                    neuron.slopes.append(neuron.slope)
+                out: list[float] = t
+                self.Layers.hidden_states[layer_i][seq_i+1] = t
+            print(f"{sequence= } | {self.Layers.hidden_states[1][seq_i+1]}")
 
         if self.softmax:
             out = self.get_softmax(output=out)
@@ -57,12 +67,45 @@ class Trainer:
         return out
     
 
+    # def backward(self, actual: list[float]) -> None:
+    #     last_layer: list[Neuron] = self.Layers[-1]
+    #     deltas: list[float] = self.compute_delta(last_layer=last_layer, actual=actual)
+
+    #     for n_i, neuron in enumerate(last_layer):
+    #         neuron.delta = deltas[n_i]
+
+    #     for index in range(len(self.Layers)-1, 0, -1):
+    #         next_layer: list[Neuron] = self.Layers[index]
+    #         prev_layer: list[Neuron] = self.Layers[index-1]
+
+    #         for prev_i, prev_neuron in enumerate(prev_layer):
+    #             hidden_error: float = 0.0
+    #             for next_neuron in next_layer:
+    #                 hidden_error += next_neuron.delta * next_neuron.weight[prev_i]
+                
+    #             prev_neuron.delta = hidden_error * prev_neuron.slope
+
+    #     # Updating
+    #     for layer in self.Layers:
+    #         for neuron in layer:
+    #             for w in range(len(neuron.weight)):
+    #                 neuron.weight[w] -= self.lr * (neuron.delta * neuron.input[w] + self.decay * neuron.weight[w])
+    #             neuron.bias -= self.lr * (neuron.delta + self.decay * neuron.bias)
+
+
     def backward(self, actual: list[float]) -> None:
         last_layer: list[Neuron] = self.Layers[-1]
-        deltas: list[float] = self.compute_delta(last_layer=last_layer, actual=actual)
+        deltas_output: list[float] = self.compute_delta(last_layer=last_layer, actual=actual)
 
         for n_i, neuron in enumerate(last_layer):
-            neuron.delta = deltas[n_i]
+            deltas: list[float] = []
+            for h_i in range(len(self.Layers.hidden_states[-1])-1):
+                delta: float = deltas_output[n_i] if h_i == 0 else (sum(wh*h for wh, h in zip(neuron.hidden_weight, deltas[h_i-1])) * neuron.slopes[len(self.Layers.hidden_states)-1-h_i-1])
+        
+                deltas.append(delta)
+
+            deltas.reverse()
+            neuron.deltas = deltas
 
         for index in range(len(self.Layers)-1, 0, -1):
             next_layer: list[Neuron] = self.Layers[index]
@@ -119,6 +162,14 @@ class Trainer:
                     loss += -(a*math.log(o))
         
         return loss
+    
+
+    def reset_hidden_states(self, sequence_length: int) -> None:
+        hidden_states: list[list[list[float]]] = []
+        for layer in self.Layers:
+            hidden_state: list[list[float]] = [[0.0]*len(layer)]*sequence_length
+            hidden_states.append(hidden_state)
+        self.Layers.hidden_states = hidden_states
     
 
     def get_softmax(self, output: list[float]) -> list[float]:
