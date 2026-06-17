@@ -1,0 +1,14 @@
+*
+
+!config.json
+!data.json
+!model.json
+!neurons.json
+!main.py
+!nn.py
+!neuron.py
+!layers.py
+!trainer.py
+!utils.py
+!output.txt
+!.gitignore
